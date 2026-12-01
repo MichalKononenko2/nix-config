@@ -21,9 +21,11 @@ secrets/           age ciphertext (committed) and the encrypt workflow
 configurations/    per-host composition, imported by flake.nix
   artax/
   tianma1/
+  tianma2/
 hosts/             per-machine facts
   artax.nix          hardware scan, disks, bootloader
   tianma1/
+  tianma2/
   wsl/               wsl settings
 home/              home-manager configurations
   mkononenko/        git, shell, direnv

@@ -6,8 +6,9 @@
 Declared by
 [`modules/agent/default.nix`](https://github.com/MichalKononenko2/nix-config/blob/master/modules/agent/default.nix).
 
-A headless [OpenCode](https://opencode.ai) server, intended for `tianma1`.
-Disabled there until an age identity is bound to the host; see
+A headless [OpenCode](https://opencode.ai) server. Enabled on `tianma2`; also
+available on `tianma1`, where it is currently disabled until secrets are bound
+to that host. See
 [`secrets/README.md`](https://github.com/MichalKononenko2/nix-config/blob/master/secrets/README.md).
 
 ## The four locks

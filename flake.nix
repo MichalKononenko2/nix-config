@@ -129,6 +129,16 @@
           ];
         };
 
+        tianma2 = lib.nixosSystem {
+          specialArgs = { inherit inputs; };
+          modules = [
+            ./configurations/tianma2
+            ./modules
+            agenix.nixosModules.default
+            disko.nixosModules.default
+          ];
+        };
+
         wsl = lib.nixosSystem {
           system = "x86_64-linux";
           modules = [
