@@ -51,6 +51,27 @@ decrypt what it needs. The procedure is in
 
 `system.stateVersion` is `25.11`.
 
+## `tianma2`
+
+A second headless Hetzner VPS (`5.222.27.111`), configured as the OpenCode
+agent host.
+
+Composition: [`configurations/tianma2`](https://github.com/MichalKononenko2/nix-config/blob/master/configurations/tianma2)
+imports [`hosts/tianma2/`](https://github.com/MichalKononenko2/nix-config/blob/master/hosts/tianma2)
+— bootloader, initrd modules, and a [disko](https://github.com/nix-community/disko)
+disk description — plus
+[`networking.nix`](https://github.com/MichalKononenko2/nix-config/blob/master/configurations/tianma2/networking.nix),
+which pins the static IPv4 and IPv6 addresses, gateways and interface MAC.
+
+Unlike `tianma1`, this host enables the
+[server](../modules/server.md), [agenix](../modules/agenix.md) and
+[agent](../modules/agent.md) modules. The root SSH key is the same as
+`tianma1`. Provider credentials come from `secrets/agent.age`, encrypted to
+this host's SSH key via `secrets/agenix-rules.nix`; see
+[`secrets/README.md`](https://github.com/MichalKononenko2/nix-config/blob/master/secrets/README.md).
+
+`system.stateVersion` is `26.05`.
+
 ## `wsl`
 
 Not a machine. An entry point for building a NixOS image that boots inside

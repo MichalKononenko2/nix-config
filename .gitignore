@@ -2,5 +2,6 @@
 docs/build
 result
 secrets/*.nix
+!secrets/agenix-rules.nix
 secrets/identity.age
 

@@ -13,7 +13,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixos-wsl = {
@@ -123,6 +123,16 @@
           specialArgs = { inherit inputs; };
           modules = [
             ./configurations/tianma1
+            ./modules
+            agenix.nixosModules.default
+            disko.nixosModules.default
+          ];
+        };
+
+        tianma2 = lib.nixosSystem {
+          specialArgs = { inherit inputs; };
+          modules = [
+            ./configurations/tianma2
             ./modules
             agenix.nixosModules.default
             disko.nixosModules.default

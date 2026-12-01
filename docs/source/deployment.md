@@ -31,3 +31,34 @@ Before the first deployment, create a **github-pages** environment in the
 repository settings and set its branch protections. The deploy job names it
 explicitly, and GitHub will refuse to deploy without the environment's
 approval rules satisfied.
+
+## Deploying `tianma2`
+
+The OpenCode agent on `tianma2` is deployed in two stages. Doing it in one
+would leave a host that enables agenix before it has a key capable of
+decrypting its secrets.
+
+1. **Discover and install the base system.** Read the address, gateway, DNS,
+   disk and host key from the Hetzner image, then reconcile
+   `configurations/tianma2/networking.nix` and `hosts/tianma2/` with what is
+   actually there. Install NixOS with the agent still disabled, so sshd has a
+   chance to generate its host key.
+
+2. **Bind the secret and enable the agent.** Add that host key to
+   `secrets/agenix-rules.nix`, put real credentials in `secrets/agent.nix`,
+   re-encrypt `secrets/agent.age`, and set both `mkononenko.agenix.enable` and
+   `mkononenko.agent.enable` in `configurations/tianma2/default.nix`. See
+   `secrets/README.md` for the commands.
+
+3. **Rebuild and expose the agent.**
+
+   ```sh
+   nixos-rebuild switch --flake <repo>#tianma2
+   sudo tailscale up --auth-key <key>
+   tailscale serve --bg 4096
+   ```
+
+   Verify with `systemctl status opencode`, `ss -ltnp | grep 4096`, and
+   `tailscale status`. The auth key is deliberately not stored in this
+   repository; the tailnet ACLs and `OPENCODE_SERVER_PASSWORD` are the two
+   access controls.
