@@ -278,11 +278,23 @@
       devShells = forAllSystems (
         system:
         let
-          pkgs = import nixpkgs { inherit system; };
+          pkgs = import nixpkgs { 
+            inherit system; 
+            config.allowUnfreePredicate = pkg:
+              builtins.elem (nixpkgs.lib.getName pkg) [
+                "vscode"
+                "vscode-with-extensions"
+              ];
+          };
         in
         {
           default = pkgs.mkShell {
             packages = [
+              (pkgs.vscode-with-extensions.override {
+                vscodeExtensions = [
+                  pkgs.vscode-extensions.jnoortheen.nix-ide
+                ];
+              })
               pkgs.deadnix
               pkgs.nixd
               pkgs.statix
