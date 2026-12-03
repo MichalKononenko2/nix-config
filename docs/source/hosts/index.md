@@ -72,6 +72,15 @@ this host's SSH key via `secrets/agenix-rules.nix`; see
 
 `system.stateVersion` is `26.05`.
 
+To configure this machine, install Ubuntu 22.04 and then run ``nixos-infect``.
+SSH into the machine and run the following
+
+```
+curl https://raw.githubusercontent.com/elitak/nixos-infect/master/nixos-infect | PROVIDER=hetznercloud NIX_CHANNEL=nixos-24.05 bash 2>&1 | tee /tmp/infect.log
+```
+
+From that, rebuilding should be done through the usual nix command.
+
 ## `wsl`
 
 Not a machine. An entry point for building a NixOS image that boots inside
