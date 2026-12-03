@@ -9,6 +9,7 @@
         boot = {
           size = "1M";
           type = "EF02"; # Hybrid BIOS boot (for Hetzner x86)
+          priority = 1;
         };
         ESP = {
           size = "512M";

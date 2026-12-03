@@ -32,9 +32,12 @@
   networking.domain = "";
 
   boot.loader.grub = {
+    enable = true;
     efiSupport = true;
     efiInstallAsRemovable = true;
   };
+
+  services.openssh.enable = true;
 
   # The agent user is owned by modules/agent, not declared here.
   system.stateVersion = "26.05";

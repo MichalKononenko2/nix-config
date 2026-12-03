@@ -18,5 +18,6 @@
   boot.initrd.kernelModules = [ "nvme" ];
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
+  networking.useDHCP = lib.mkDefault true;
 }
 
