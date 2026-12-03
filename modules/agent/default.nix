@@ -161,15 +161,17 @@ in
 
     stateDir = lib.mkOption {
       type = lib.types.str;
-      default = "/var/lib/opencode";
-      example = "/var/lib/opencode";
+      default = cfg.user.home;
+      defaultText = lib.literalExpression "config.mkononenko.agent.user.home";
+      example = "/home/agent";
       description = ''
         Writable state directory: config, session database and logs.
 
-        Also used as the service's `HOME`, so OpenCode's XDG lookups for
-        `~/.config` and `~/.local/share` land inside a directory systemd
-        creates and owns, instead of inside a home directory nothing else in
-        this configuration manages.
+        Also used as the service's `HOME` and working directory, so OpenCode's
+        XDG lookups and any files created by tool calls stay in the account's
+        home by default. Set this to another path only when the state must
+        live outside the home; the unit re-opens this path for writing and
+        leaves the rest of `/home` read-only.
       '';
     };
 
@@ -282,6 +284,11 @@ in
       wantedBy = [ "opencode.service" ];
       serviceConfig = {
         Type = "oneshot";
+        # Run as the service account so the generated file in the agent's home
+        # is owned by the agent, not root. This unit only reads from the Nix
+        # store and writes into cfg.stateDir.
+        User = cfg.user.name;
+        Group = cfg.user.name;
         ExecStart = lib.escapeShellArgs [
           (lib.getExe' pkgs.coreutils "install")
           "-D"
@@ -306,7 +313,7 @@ in
         WorkingDirectory = cfg.stateDir;
 
         # HOME inside the state directory, so XDG config and data lookups stay
-        # inside a directory systemd owns and the service may write to.
+        # inside the directory the service is allowed to write to.
         Environment = [
           "HOME=${cfg.stateDir}"
           "XDG_CACHE_HOME=${cfg.stateDir}/.cache"
@@ -324,7 +331,9 @@ in
         Restart = "on-failure";
         RestartSec = "5s";
 
-        StateDirectory = "opencode";
+        # No StateDirectory=: systemd can only place those under /var/lib, but
+        # stateDir defaults to the account's home. The tmpfiles rule below
+        # creates it for any configured stateDir.
         ReadWritePaths = [ cfg.stateDir ];
 
         # Hardening. No MemoryDenyWriteExecute and no SystemCallFilter, both
@@ -333,7 +342,11 @@ in
         CapabilityBoundingSet = [ ];
         AmbientCapabilities = [ ];
         ProtectSystem = "strict";
-        ProtectHome = true;
+        # /home has to stay visible when the state directory lives there.
+        # ReadWritePaths is nested inside this read-only mount, so only
+        # cfg.stateDir is writable; the rest of /home stays read-only. Keep
+        # home fully hidden when the state directory is elsewhere.
+        ProtectHome = if lib.hasPrefix "/home/" cfg.stateDir then "read-only" else true;
         PrivateTmp = true;
         PrivateDevices = true;
         ProtectKernelTunables = true;

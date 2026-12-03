@@ -33,7 +33,8 @@ Either option yields a unit that starts cleanly and then dies on the first
 request — a far more expensive failure than a slightly wider syscall surface.
 
 Everything else in `systemd.services.opencode.serviceConfig` is set:
-`ProtectSystem = "strict"`, `ProtectHome`, `PrivateTmp`, `PrivateDevices`,
+`ProtectSystem = "strict"`, `ProtectHome = "read-only"` with the state directory
+re-opened through `ReadWritePaths`, `PrivateTmp`, `PrivateDevices`,
 `NoNewPrivileges`, an empty `CapabilityBoundingSet`, the `ProtectKernel*` and
 `Restrict*` families, and `RestrictAddressFamilies` limited to `AF_UNIX`,
 `AF_INET` and `AF_INET6`.
@@ -47,7 +48,7 @@ read an encrypted value. Three units:
 | Unit                  | Role                                                      |
 | --------------------- | --------------------------------------------------------- |
 | `opencode-secrets`    | `nix eval --file /run/agenix/agent` \| `jq` → a sourceable file |
-| `opencode-config`     | installs the generated `opencode.json` into the state directory |
+| `opencode-config`     | installs the generated `opencode.json` into the agent's home |
 | `opencode`            | sources the environment, then `exec`s the server          |
 
 The environment file is **shell-quoted, not a systemd `EnvironmentFile`.**
@@ -59,12 +60,14 @@ is passed through literally and cannot execute anything in the wrapper.
 Because the environment is sourced rather than declared, the credentials do not
 appear in `systemctl show` output.
 
-`HOME` is set to the state directory so OpenCode's XDG lookups for `~/.config`
-and `~/.local/share` land inside a directory systemd creates and owns, rather
-than in a home directory nothing else in this configuration manages. That is
-also why the generated `opencode.json` is a Nix value: the account is not a
-home-manager user, so a dotfile in its home would be neither reviewable nor
-reproducible.
+`HOME` and the service's working directory are the agent account's home
+(`/home/agent` by default), so OpenCode's XDG lookups for `~/.config`,
+`~/.local/share` and any files created by tool calls stay there. The unit
+keeps `ProtectSystem = "strict"` and re-opens only the state directory via
+`ReadWritePaths`, so the rest of the filesystem remains read-only. The
+generated `opencode.json` is still a Nix value installed into that home: the
+account is not a home-manager user, so it deliberately does not rely on an
+unmanaged dotfile.
 
 ## Rotating a secret
 

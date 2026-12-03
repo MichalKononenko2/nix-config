@@ -78,8 +78,10 @@ that fallback path work.
 Unlike `tianma1`, this host enables the
 [server](../modules/server.md), [agenix](../modules/agenix.md) and
 [agent](../modules/agent.md) modules. The root SSH key is the same as
-`tianma1`. Provider credentials come from `secrets/agent.age`, encrypted to
-this host's SSH key via `secrets/agenix-rules.nix`; see
+`tianma1`. The agent account's home and OpenCode state live in `/home/agent`;
+`/var/lib/opencode` is no longer used. Provider credentials come from
+`secrets/agent.age`, encrypted to this host's SSH key via
+`secrets/agenix-rules.nix`; see
 [`secrets/README.md`](https://github.com/MichalKononenko2/nix-config/blob/master/secrets/README.md).
 
 `system.stateVersion` is `26.05`.
