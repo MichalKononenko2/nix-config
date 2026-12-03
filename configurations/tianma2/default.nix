@@ -26,7 +26,16 @@
   # the SSH host key listed in secrets/agenix-rules.nix, so no plaintext key is
   # ever stored in the Nix store or in this repository.
   mkononenko.agenix.enable = true;
-  mkononenko.agent.enable = true;
+  mkononenko.agent = {
+    enable = true;
+
+    # A free OpenCode model, so the agent answers without any provider key.
+    # Without this, the server falls back to a *paid* default that fails
+    # authentication while OPENROUTER_API_KEY is still a placeholder.
+    # To switch to a paid provider, put its key in secrets/agent.nix and set
+    # this to e.g. "openrouter/anthropic/claude-sonnet-5.5".
+    opencode.config.model = "opencode/big-pickle";
+  };
 
   networking.hostName = "tianma-2";
   networking.domain = "";
