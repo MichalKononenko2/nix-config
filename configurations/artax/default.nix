@@ -3,6 +3,7 @@
 # Composition only. Everything reusable lives in `modules/`; the facts about
 # this machine live in `hosts/artax.nix`.
 {
+  config,
   pkgs,
   ...
 }:
@@ -23,6 +24,7 @@
   };
 
   mkononenko.user.mkononenko.enable = true;
+  mkononenko.agenix.enable = true;
 
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
@@ -37,7 +39,30 @@
     cachix
   ];
 
-  services.tailscale.enable = true;
+  # agenix decrypts its secrets with the host's SSH host key. Artax does not
+  # accept remote SSH logins, so sshd is bound to loopback only and the
+  # firewall port is left closed. It exists solely so sshd-keygen creates
+  # /etc/ssh/ssh_host_ed25519_key, which is also agenix's default identity.
+  services.openssh = {
+    enable = true;
+    openFirewall = false;
+    listenAddresses = [
+      { addr = "127.0.0.1"; }
+      { addr = "::1"; }
+    ];
+  };
+
+  age.secrets.tailscale-artax = {
+    file = ../../secrets/tailscale-artax.age;
+    owner = "root";
+    group = "root";
+    mode = "0400";
+  };
+
+  services.tailscale = {
+    enable = true;
+    authKeyFile = config.age.secrets.tailscale-artax.path;
+  };
 
   system.stateVersion = "25.05";
 }

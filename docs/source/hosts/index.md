@@ -22,6 +22,10 @@ list of system-wide tools.
 Its home-manager configuration is `mkononenko@artax`, which covers git, the
 shell, and direnv.
 
+Tailscale is enabled and authenticates at boot with an auth key stored in
+agenix as `tailscale-artax.age`. The SSH daemon is loopback-only: it exists so
+agenix has a host identity, not to accept remote logins.
+
 `system.stateVersion` is `25.05`.
 
 ## `tianma1`

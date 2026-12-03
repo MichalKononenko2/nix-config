@@ -73,3 +73,22 @@ decrypt.
    `ls -l /run/agenix/agent`, `ss -ltnp | grep 4096`, and `tailscale status`.
    The auth key is deliberately not stored in this repository; the tailnet ACLs
    and `OPENCODE_SERVER_PASSWORD` are the two access controls.
+
+   If the tailnet is renamed, `tailscale serve status` may still advertise the
+   old `*.ts.net` name and HTTPS on the new name will fail. Reset and recreate
+   the mapping:
+
+   ```sh
+   tailscale serve reset
+   tailscale serve --bg 4096
+   ```
+
+   From another tailnet node, verify the new name returns the agent UI and
+   that the API rejects unauthenticated requests:
+
+   ```sh
+   curl -sS -o /dev/null -w '%{http_code}\n' https://tianma-2.<tailnet>.ts.net/
+   # 200
+   curl -sS -o /dev/null -w '%{http_code}\n' https://tianma-2.<tailnet>.ts.net/api/info
+   # 401
+   ```
