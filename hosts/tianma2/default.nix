@@ -1,22 +1,19 @@
-{ 
-  modulesPath,
+{
   lib,
+  modulesPath,
   ...
 }:
 {
   imports = [
     (modulesPath + "/profiles/qemu-guest.nix")
-    ./disk-config.nix
+    # The layout `nixos-infect` produced, not the disko description in
+    # disk-config.nix.
+    ./hardware-configuration.nix
   ];
-  boot.loader.grub.device = "/dev/sda";
-  boot.initrd.availableKernelModules = [
-    "ata_piix"
-    "uhci_hcd"
-    "xen_blkfront"
-    "vmw_pvscsi"
-  ];
-  boot.initrd.kernelModules = [ "nvme" ];
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
-}
 
+  # Static addressing lives in configurations/tianma2/networking.nix. DHCP is
+  # explicitly off so it cannot add a second address or default route.
+  networking.useDHCP = false;
+}

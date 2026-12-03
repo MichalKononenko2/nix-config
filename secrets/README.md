@@ -9,6 +9,7 @@ copied into the Nix store.
 | ------------------- | ---------- | ------------------------------------------------------- |
 | `agent.nix`         | no         | Plaintext provider keys and the OpenCode server password. |
 | `agent.age`         | yes        | The same secret, encrypted. This is what the config reads. |
+| `tailscale-artax.age` | yes      | Encrypted Tailscale auth key for artax's boot autoconnect.  |
 | `agenix-rules.nix`  | yes        | Which public keys may decrypt each `.age` file.          |
 | `recipient.txt`     | yes        | Legacy native-age recipient from the old workflow; unused. |
 | `identity.age`      | no         | Legacy native-age private key; keep as an offline backup only. |
@@ -20,22 +21,28 @@ The rules file is used only by the agenix CLI, not by any NixOS module:
 ```nix
 let
   tianma2 = "ssh-ed25519 AAAAC3Nza...";
+  artax = "ssh-ed25519 AAAAC3Nza...";
 in
 {
   "agent.age".publicKeys = [ tianma2 ];
+  "tailscale-artax.age".publicKeys = [ artax ];
 }
 ```
 
-`tianma2` is the SSH host key from `/etc/ssh/ssh_host_ed25519_key.pub`, which is
-also the default `age.identityPaths` in `modules/agenix`. Retrieve it with:
+Each recipient is the SSH host key from `/etc/ssh/ssh_host_ed25519_key.pub`, which
+is also the default `age.identityPaths` in `modules/agenix`. Retrieve a remote
+host's key with `ssh-keyscan`; read artax's locally with:
 
 ```sh
-ssh-keyscan -t ed25519 5.222.27.111
+cat /etc/ssh/ssh_host_ed25519_key.pub
 ```
 
+artax does not accept remote SSH logins. `configurations/artax/default.nix`
+enables a loopback-only sshd solely so `sshd-keygen` creates this host key.
+
 If a host key is regenerated during a reinstall, replace the stale key in
-`secrets/agenix-rules.nix` and re-encrypt **before** enabling
-`mkononenko.agent` on that host. Otherwise activation will produce a machine
+`secrets/agenix-rules.nix` and re-encrypt its secrets **before** activating a
+configuration that consumes them. Otherwise activation will produce a machine
 that cannot decrypt its own credentials.
 
 ## Changing a secret
@@ -75,10 +82,12 @@ a sourceable environment file at runtime.
 `tianma2` enables both `mkononenko.agenix` and `mkononenko.agent`. The order
 matters:
 
-1. Deploy the host with the agent **disabled**, so sshd generates its host key.
+1. Install the host and read its `/etc/ssh/ssh_host_ed25519_key.pub`.
 2. Put that key in `secrets/agenix-rules.nix`, edit `secrets/agent.nix`, and
-   re-encrypt `secrets/agent.age` as shown above.
-3. Enable the agent and rebuild. Then join the tailnet and expose the server:
+   re-encrypt `secrets/agent.age` as shown above. Do this **before** the first
+   `switch`: `mkononenko.agent` is already enabled in the configuration, and
+   activation fails on a secret the host cannot decrypt.
+3. Rebuild. Then join the tailnet and expose the server:
 
    ```sh
    sudo tailscale up --auth-key <key>
@@ -88,6 +97,54 @@ matters:
 `tailscale serve` is intentionally not managed by NixOS: it is node state, and
 the tailnet ACLs decide who may connect. The server itself binds only to
 `127.0.0.1:4096`.
+
+If the tailnet is renamed, `tailscale serve status` can keep advertising the
+old `*.ts.net` name and HTTPS on the new name fails. Reset and recreate it on
+tianma2:
+
+```sh
+tailscale serve reset
+tailscale serve --bg 4096
+```
+
+## Boot-time Tailscale authentication on artax
+
+artax stores a reusable Tailscale auth key in agenix as
+`tailscale-artax.age`. `services.tailscale.authKeyFile` points at the
+decrypted file, and `tailscaled-autoconnect.service` uses it only when the node
+is not already `Running`.
+
+Generate a **reusable**, **pre-approved**, non-ephemeral auth key in the
+Tailscale admin console. **Turn the Reusable toggle on** and confirm the key's
+row in Settings → Keys says `Reusable`. A single-use key is consumed by the
+first successful login: artax joins once, then fails the next time
+`tailscaled-autoconnect` needs it, which defeats the fallback. Do not paste the
+key into a shell history or commit it. Put it in a root-only temporary file,
+encrypt it, and delete the plaintext:
+
+```sh
+umask 077
+read -rsp 'Tailscale auth key: ' KEY; echo
+printf '%s' "$KEY" > /tmp/opencode/artax-tailscale-auth-key
+unset KEY
+
+cd secrets
+AGENIX_RULES=agenix-rules.nix nix run github:ryantm/agenix/5e5b88a0c8e56f291a108c2fe9934054d9745b2e -- -e tailscale-artax.age < /tmp/opencode/artax-tailscale-auth-key
+AGENIX_RULES=agenix-rules.nix nix run github:ryantm/agenix/5e5b88a0c8e56f291a108c2fe9934054d9745b2e -- -c
+shred -u /tmp/opencode/artax-tailscale-auth-key
+cd ..
+```
+
+Then rebuild artax:
+
+```sh
+sudo nixos-rebuild switch --flake .#artax
+```
+
+The auth key is only a fallback for when the node state in
+`/var/lib/tailscale` is lost or the node logs out. Disable key expiry for the
+artax device in the admin console, or rotate the key before its expiry, so a
+future re-login does not fail on an expired key.
 
 ## Rotating a running agent
 
