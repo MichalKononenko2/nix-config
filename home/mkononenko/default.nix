@@ -16,6 +16,8 @@
 }:
 
 {
+  imports = [ ./opencode.nix ];
+
   home.username = "mkononenko";
   home.homeDirectory = "/home/mkononenko";
   home.stateVersion = "26.05";
