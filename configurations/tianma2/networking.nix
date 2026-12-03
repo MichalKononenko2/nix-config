@@ -10,7 +10,14 @@
       "2a01:4ff:ff00::add:1"
       "2a01:4ff:ff00::add:2"
     ];
-    defaultGateway = "172.31.1.1";
+    # The interface must be explicit. Hetzner puts the gateway outside the
+    # on-link /32 subnet, and since NixOS 26.11 the default route is only
+    # configured as part of the interface whose name or subnet matches the
+    # gateway. A bare address matches neither and the route is never added.
+    defaultGateway = {
+      address = "172.31.1.1";
+      interface = "eth0";
+    };
     defaultGateway6 = {
       address = "fe80::1";
       interface = "eth0";

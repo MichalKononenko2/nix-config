@@ -34,31 +34,42 @@ approval rules satisfied.
 
 ## Deploying `tianma2`
 
-The OpenCode agent on `tianma2` is deployed in two stages. Doing it in one
-would leave a host that enables agenix before it has a key capable of
-decrypting its secrets.
+The OpenCode agent on `tianma2` is installed with `nixos-infect`, then
+rebuilt from this repository. The secret has to be bound to the host key before
+the first `switch`, because activation fails on a secret the host cannot
+decrypt.
 
-1. **Discover and install the base system.** Read the address, gateway, DNS,
-   disk and host key from the Hetzner image, then reconcile
-   `configurations/tianma2/networking.nix` and `hosts/tianma2/` with what is
-   actually there. Install NixOS with the agent still disabled, so sshd has a
-   chance to generate its host key.
+1. **Install the base system.** Provision the Hetzner instance, note its
+   address, gateway, DNS, NIC MAC and disk layout, then run `nixos-infect` as
+   described in `docs/source/hosts/index.md`. Record the resulting layout in
+   `hosts/tianma2/hardware-configuration.nix` and reconcile
+   `configurations/tianma2/networking.nix` with the live values.
 
-2. **Bind the secret and enable the agent.** Add that host key to
-   `secrets/agenix-rules.nix`, put real credentials in `secrets/agent.nix`,
-   re-encrypt `secrets/agent.age`, and set both `mkononenko.agenix.enable` and
-   `mkononenko.agent.enable` in `configurations/tianma2/default.nix`. See
-   `secrets/README.md` for the commands.
+2. **Bind the secret.** Read `/etc/ssh/ssh_host_ed25519_key.pub` from the new
+   host, replace the recipient in `secrets/agenix-rules.nix`, put real
+   credentials in `secrets/agent.nix`, and re-encrypt `secrets/agent.age`. See
+   `secrets/README.md` for the commands and for the verification step.
 
-3. **Rebuild and expose the agent.**
+3. **Build locally and activate.**
 
    ```sh
-   nixos-rebuild switch --flake <repo>#tianma2
+   nix build .#nixosConfigurations.tianma2.config.system.build.toplevel
+   nixos-rebuild switch --flake .#tianma2 --target-host root@5.222.27.111
+   ```
+
+   Build on a workstation, not on the VPS: the instance has under 1 GiB of RAM,
+   which is not enough to evaluate and build the agent. `switch` installs the
+   bootloader and activates the new userspace while the old kernel keeps
+   running, so reboot at a convenient moment to pick up the new kernel.
+
+4. **Expose the agent.**
+
+   ```sh
    sudo tailscale up --auth-key <key>
    tailscale serve --bg 4096
    ```
 
-   Verify with `systemctl status opencode`, `ss -ltnp | grep 4096`, and
-   `tailscale status`. The auth key is deliberately not stored in this
-   repository; the tailnet ACLs and `OPENCODE_SERVER_PASSWORD` are the two
-   access controls.
+   Verify with `hostname`, `ip -br a`, `systemctl status opencode`,
+   `ls -l /run/agenix/agent`, `ss -ltnp | grep 4096`, and `tailscale status`.
+   The auth key is deliberately not stored in this repository; the tailnet ACLs
+   and `OPENCODE_SERVER_PASSWORD` are the two access controls.

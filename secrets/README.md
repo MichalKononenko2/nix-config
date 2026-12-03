@@ -75,10 +75,12 @@ a sourceable environment file at runtime.
 `tianma2` enables both `mkononenko.agenix` and `mkononenko.agent`. The order
 matters:
 
-1. Deploy the host with the agent **disabled**, so sshd generates its host key.
+1. Install the host and read its `/etc/ssh/ssh_host_ed25519_key.pub`.
 2. Put that key in `secrets/agenix-rules.nix`, edit `secrets/agent.nix`, and
-   re-encrypt `secrets/agent.age` as shown above.
-3. Enable the agent and rebuild. Then join the tailnet and expose the server:
+   re-encrypt `secrets/agent.age` as shown above. Do this **before** the first
+   `switch`: `mkononenko.agent` is already enabled in the configuration, and
+   activation fails on a secret the host cannot decrypt.
+3. Rebuild. Then join the tailnet and expose the server:
 
    ```sh
    sudo tailscale up --auth-key <key>

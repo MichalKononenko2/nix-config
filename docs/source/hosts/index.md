@@ -57,11 +57,19 @@ A second headless Hetzner VPS (`5.222.27.111`), configured as the OpenCode
 agent host.
 
 Composition: [`configurations/tianma2`](https://github.com/MichalKononenko2/nix-config/blob/master/configurations/tianma2)
-imports [`hosts/tianma2/`](https://github.com/MichalKononenko2/nix-config/blob/master/hosts/tianma2)
-— bootloader, initrd modules, and a [disko](https://github.com/nix-community/disko)
-disk description — plus
+imports [`hosts/tianma2/`](https://github.com/MichalKononenko2/nix-config/blob/master/hosts/tianma2),
+which records the layout produced by `nixos-infect` — an ext4 root on
+`/dev/sda1`, an ESP mounted at `/boot/efi`, and GRUB installed as the removable
+EFI image. It also imports
 [`networking.nix`](https://github.com/MichalKononenko2/nix-config/blob/master/configurations/tianma2/networking.nix),
 which pins the static IPv4 and IPv6 addresses, gateways and interface MAC.
+
+`hosts/tianma2/disk-config.nix` still describes the
+[disko](https://github.com/nix-community/disko) layout intended for a future
+clean install, but the running host no longer imports it. Hetzner exposes no
+NVRAM boot entries, so the firmware boots through
+`/boot/efi/EFI/BOOT/BOOTX64.EFI`; keeping the ESP at `/boot/efi` is what makes
+that fallback path work.
 
 Unlike `tianma1`, this host enables the
 [server](../modules/server.md), [agenix](../modules/agenix.md) and
@@ -79,7 +87,14 @@ SSH into the machine and run the following
 curl https://raw.githubusercontent.com/elitak/nixos-infect/master/nixos-infect | PROVIDER=hetznercloud NIX_CHANNEL=nixos-24.05 bash 2>&1 | tee /tmp/infect.log
 ```
 
-From that, rebuilding should be done through the usual nix command.
+From that, rebuilding should be done through the usual nix command. This
+command was tested on 2026-12-02.
+
+`nixos-infect` leaves `/boot` on the root filesystem and the ESP at
+`/boot/efi`; `hosts/tianma2/hardware-configuration.nix` captures that layout so
+a rebuild does not try to re-apply the disko description. Build on a
+workstation and deploy with `--target-host`; the instance has under 1 GiB of
+RAM, which is not enough to build the agent locally.
 
 ## `wsl`
 

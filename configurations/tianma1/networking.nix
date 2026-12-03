@@ -4,7 +4,13 @@
   networking = {
     nameservers = [ "8.8.8.8"
  ];
-    defaultGateway = "172.31.1.1";
+    # Hetzner puts the gateway outside the on-link /32 subnet. Since NixOS
+    # 26.11 the default route is only configured as part of the interface
+    # whose name or subnet matches the gateway, so the interface is explicit.
+    defaultGateway = {
+      address = "172.31.1.1";
+      interface = "eth0";
+    };
     defaultGateway6 = {
       address = "fe80::1";
       interface = "eth0";

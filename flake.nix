@@ -135,7 +135,10 @@
             ./configurations/tianma2
             ./modules
             agenix.nixosModules.default
-            disko.nixosModules.default
+            # No disko module: the live host uses the layout `nixos-infect`
+            # produced, captured in hosts/tianma2/hardware-configuration.nix.
+            # hosts/tianma2/disk-config.nix is documentation for a future clean
+            # install and is not imported.
           ];
         };
 

@@ -67,6 +67,10 @@ let
     ${lib.getExe' pkgs.nix "nix"} eval --file ${decryptedSecret} --json \
       | ${lib.getExe' pkgs.jq "jq"} --raw-output 'to_entries[] | "\(.key)=\(.value | @sh)"' \
       > ${renderedEnvironment}
+    # This unit runs as root, but opencode runs as the agent user and sources
+    # this file. Without the chown it would be 0600 root:root and unreadable.
+    ${lib.getExe' pkgs.coreutils "chown"} ${cfg.user.name}:${cfg.user.name} ${renderedEnvironment}
+    ${lib.getExe' pkgs.coreutils "chmod"} 0400 ${renderedEnvironment}
   '';
 
   # Sourcing a file of exports requires a shell, so opencode is exec'd from one
@@ -78,7 +82,6 @@ let
     set +a
     exec ${lib.getExe' pkgs.opencode "opencode"} \
       serve \
-      --pure \
       --hostname 127.0.0.1 \
       --port ${toString cfg.opencode.port} \
       "$@"
@@ -225,8 +228,14 @@ in
       }
     ];
 
+    # A dedicated primary group for the service account. Without this,
+    # isNormalUser defaults the group to `users`, while the secret and the
+    # systemd unit below both refer to a group named after the user.
+    users.groups.${cfg.user.name} = { };
+
     users.users.${cfg.user.name} = {
       isNormalUser = true;
+      group = cfg.user.name;
       description = cfg.user.description;
       home = cfg.user.home;
       createHome = true;
@@ -246,9 +255,12 @@ in
       owner = cfg.user.name;
       group = cfg.user.name;
       mode = "0400";
-      # A real file in /run/agenix, not a symlink into the Nix store, which
-      # every user on the machine can traverse.
-      symlink = false;
+      # Keep the default `symlink = true`. agenix writes the decrypted file
+      # into /run/agenix.d/<generation> and makes /run/agenix a symlink to that
+      # directory, so the secret itself is still a real file on tmpfs rather
+      # than a symlink into the Nix store. Setting this to false makes agenix
+      # create /run/agenix as a real directory and then fail to replace it with
+      # the generation symlink.
     };
 
     # Flatten the decrypted Nix attrset into a sourceable environment file.
@@ -258,7 +270,8 @@ in
       wantedBy = [ "opencode.service" ];
       serviceConfig = {
         Type = "oneshot";
-        ExecStart = "${renderEnvironment}/bin/render-agent-environment";
+        # writeShellScript emits an executable file, not a package with bin/.
+        ExecStart = renderEnvironment;
       };
     };
 
@@ -306,7 +319,7 @@ in
         # rather than declared as an EnvironmentFile, so they are not part of
         # the unit's declared environment and do not show up in
         # `systemctl show`.
-        ExecStart = "${runAgent}/bin/run-opencode";
+        ExecStart = runAgent;
 
         Restart = "on-failure";
         RestartSec = "5s";
