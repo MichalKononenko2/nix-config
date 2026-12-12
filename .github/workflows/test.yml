@@ -12,6 +12,6 @@ jobs:
       - uses: cachix/cachix-action@v14
         with:
           name: mkononenko-nix-config
-          skipPush: true
+          authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
       - run: nix flake check
 
