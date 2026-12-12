@@ -49,6 +49,7 @@ hosts/index
 
 architecture
 deployment
+secrets
 troubleshooting
 ```
 

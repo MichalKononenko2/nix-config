@@ -4,9 +4,9 @@ Two workflows, split by what they are allowed to do.
 
 ## `test.yml` — on every pull request
 
-Runs `nix flake check` with a read-only Cachix token
-(`skipPush: true`, since a forked pull request has no write token and should
-not be writing to the cache anyway).
+Runs `nix flake check` with read-only Cachix access (`skipPush: true`, since a
+forked pull request has no write token and should not be writing to the cache
+anyway).
 
 `nix flake check` is the whole test suite. It evaluates every
 `nixosConfigurations` entry and every `nixosModules` entry, builds the
@@ -25,7 +25,11 @@ branch is built.
 ## `build_docs.yml` — on every push to `master`
 
 Builds `.#docs` and deploys it to GitHub Pages. This is the only workflow with
-a Cachix write token, so merged work populates the cache for everyone else.
+a Cachix write token, so merged work populates the cache for everyone else. The
+token is stored as the `CACHIX_AUTH_TOKEN` repository Actions secret and passed
+to `cachix-action` with `authToken:`. It is deliberately not stored with agenix:
+a GitHub-hosted runner has no host identity and cannot decrypt this repository's
+secrets.
 
 Before the first deployment, create a **github-pages** environment in the
 repository settings and set its branch protections. The deploy job names it
@@ -48,7 +52,7 @@ decrypt.
 2. **Bind the secret.** Read `/etc/ssh/ssh_host_ed25519_key.pub` from the new
    host, replace the recipient in `secrets/agenix-rules.nix`, put real
    credentials in `secrets/agent.nix`, and re-encrypt `secrets/agent.age`. See
-   `secrets/README.md` for the commands and for the verification step.
+   {doc}`secrets` for the full encryption and verification workflow.
 
 3. **Build locally and activate.**
 

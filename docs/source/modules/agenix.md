@@ -19,8 +19,10 @@ somebody rotated a key and forgot to update it.
 
 The recipient therefore lives with the tooling that consumes it, in
 [`secrets/`](https://github.com/MichalKononenko2/nix-config/blob/master/secrets),
-next to the `agenix -e` commands. See
-[`secrets/README.md`](https://github.com/MichalKononenko2/nix-config/blob/master/secrets/README.md).
+next to the `agenix -e` commands. See {doc}`../secrets` for the full encryption
+workflow, or
+[`secrets/README.md`](https://github.com/MichalKononenko2/nix-config/blob/master/secrets/README.md)
+for the short version.
 
 The uncomfortable consequence: **nothing checks that a secret is encrypted to
 a recipient the host can read.** A mismatch builds perfectly and then fails to
