@@ -310,6 +310,7 @@
               pkgs.treefmt
               pkgs.age
               agenix.packages.${system}.default
+              pkgs.gh
             ];
 
             # agenix resolves secret paths relative to this file, so an
