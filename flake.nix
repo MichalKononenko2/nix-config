@@ -1,6 +1,15 @@
 {
   description = "Michal Kononenko's operating system";
 
+  nixConfig = {
+    extra-substituters = [
+      "https://mkononenko-nix-config.cachix.org"
+    ];
+    extra-trusted-public-keys = [
+      "mkononenko-nix-config.cachix.org-1:WcT9phTmPe2quKDvCBo9XwpsKcQaFeSaCLrlQLGAcCk="
+    ];
+  };
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs";
 

@@ -12,6 +12,5 @@ jobs:
       - uses: cachix/cachix-action@v14
         with:
           name: mkononenko-nix-config
-          skipPush: true
       - run: nix flake check
 
