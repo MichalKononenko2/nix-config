@@ -1,6 +1,15 @@
 {
   description = "Michal Kononenko's operating system";
 
+  nixConfig = {
+    extra-substituters = [
+      "https://mkononenko-nix-config.cachix.org"
+    ];
+    extra-trusted-public-keys = [
+      "mkononenko-nix-config.cachix.org-1:WcT9phTmPe2quKDvCBo9XwpsKcQaFeSaCLrlQLGAcCk="
+    ];
+  };
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs";
 
@@ -299,7 +308,18 @@
               pkgs.nixd
               pkgs.statix
               pkgs.treefmt
+              pkgs.age
+              agenix.packages.${system}.default
+              pkgs.gh
             ];
+
+            # agenix resolves secret paths relative to this file, so an
+            # absolute path makes `agenix -e agent.age` work from anywhere in
+            # the repository. Keep it in the working tree: a flake-store path
+            # would go stale and is not writable.
+            shellHook = ''
+              export AGENIX_RULES="$(git rev-parse --show-toplevel 2>/dev/null || pwd)/secrets/agenix-rules.nix"
+            '';
           };
         }
       );

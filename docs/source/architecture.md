@@ -51,7 +51,7 @@ places you do not control.
 So `secrets/` holds age ciphertext, which is safe to commit, and the plaintext
 lives only in an age identity that is not in this repository. Modules declare
 *that* they need a secret; they never declare its value. See
-{doc}`modules/agenix` and `secrets/README.md`.
+{doc}`secrets`, {doc}`modules/agenix` and `secrets/README.md`.
 
 ## The system / user split
 

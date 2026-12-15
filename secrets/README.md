@@ -5,6 +5,15 @@ agenix 0.15 encrypts each secret to the **public SSH keys** listed in
 At activation, agenix decrypts with the host's SSH private key, which is never
 copied into the Nix store.
 
+For a step-by-step walkthrough, including how to share a secret with another
+host or a friend, see [`docs/source/secrets.md`](../docs/source/secrets.md).
+This file is the short reference.
+
+The dev shell provides the `agenix` CLI and exports `AGENIX_RULES` with an
+absolute path to `secrets/agenix-rules.nix`, so commands work from anywhere in
+the repository. Secret names are relative to that file: use `agent.age`, not
+`secrets/agent.age`.
+
 | File                | Committed? | What it is                                              |
 | ------------------- | ---------- | ------------------------------------------------------- |
 | `agent.nix`         | no         | Plaintext provider keys and the OpenCode server password. |
@@ -49,20 +58,30 @@ that cannot decrypt its own credentials.
 
 ```sh
 $EDITOR secrets/agent.nix
-cd secrets
-AGENIX_RULES=agenix-rules.nix nix run github:ryantm/agenix/5e5b88a0c8e56f291a108c2fe9934054d9745b2e -- -e agent.age < agent.nix
-AGENIX_RULES=agenix-rules.nix nix run github:ryantm/agenix/5e5b88a0c8e56f291a108c2fe9934054d9745b2e -- -c
-cd ..
+agenix -e agent.age < secrets/agent.nix
+agenix -c
 git add secrets/agent.age && git commit -m "rotate agent credentials"
 ```
+
+Piping the plaintext in replaces the secret without decrypting the old
+ciphertext, so this works even on a machine that does not hold an identity for
+the current file. Without the redirect, `agenix -e` opens `$EDITOR` and needs a
+matching private key first.
 
 `-c` checks that the recipients in the ciphertext match the rules file. It does
 not decrypt anything, so no private key is needed. A secret encrypted to a key
 the host does not hold will build perfectly well and then fail during
 activation; there is no build-time check for that.
 
-To grant a second host access, add its public key to `agent.age`'s `publicKeys`
-list, then run `agenix -r` from `secrets/` with the same `AGENIX_RULES` variable.
+Outside the dev shell, set `AGENIX_RULES=secrets/agenix-rules.nix` and use the
+bare file name, or `cd secrets` and set `AGENIX_RULES=agenix-rules.nix`. The
+pinned `nix run github:ryantm/agenix/...` invocation from earlier revisions
+still works in place of `agenix`.
+
+To grant a second host or friend access, add their public key to `agent.age`'s
+`publicKeys` list, then run `agenix -r` with an identity that can decrypt the
+current ciphertext. Only public keys belong in the rules file; a private key
+never leaves its owner.
 
 ## Credentials
 
