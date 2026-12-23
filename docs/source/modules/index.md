@@ -61,6 +61,7 @@ desktop
 server
 agenix
 agent
+job-bot
 users/mkononenko
 docs
 ```

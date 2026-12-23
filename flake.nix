@@ -65,6 +65,7 @@
       nixosModules = {
         agenix = ./modules/agenix;
         agent = ./modules/agent;
+        "job-bot" = ./modules/job-bot;
         baseline = ./modules/baseline.nix;
         desktop = ./modules/desktop;
         server = ./modules/server;
@@ -280,6 +281,41 @@
               }
             );
             meta.description = "Check that every module has a documentation page";
+          };
+
+          # Convenience orchestration for the sibling project checkouts.
+          # Paths are resolved at runtime so this flake stays pure.
+          resume = {
+            type = "app";
+            program = lib.getExe (
+              pkgs.writeShellApplication {
+                name = "build-resume";
+                runtimeInputs = [ pkgs.nix pkgs.git pkgs.coreutils ];
+                text = ''
+                  root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+                  nix build --flake "$root/../resume#default" --out-link "$root/../resume/result"
+                  cp -f "$root/../resume/result/main.pdf" "$root/../resume/Current Resume.pdf"
+                '';
+              }
+            );
+            meta.description = "Build the resume PDF from ../resume (run from the repo root)";
+          };
+
+          job-bot = {
+            type = "app";
+            program = lib.getExe (
+              pkgs.writeShellApplication {
+                name = "run-job-bot";
+                runtimeInputs = [ pkgs.lean4 pkgs.git pkgs.coreutils ];
+                text = ''
+                  root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+                  cd "$root/../job-bot"
+                  lake build
+                  lake exe jobbot
+                '';
+              }
+            );
+            meta.description = "Build and run the Lean job-bot from ../job-bot (run from the repo root)";
           };
         }
       );

@@ -7,6 +7,7 @@
   imports = [
     ./agenix
     ./agent
+    ./job-bot
     ./baseline.nix
     ./desktop
     ./server
