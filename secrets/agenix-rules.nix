@@ -14,4 +14,5 @@ in
   "agent-github-jobbot-key.age".publicKeys = [ tianma2 ];
   "agent-github-token.age".publicKeys = [ tianma2 ];
   "tailscale-artax.age".publicKeys = [ artax ];
+  "agent-jev-key.age".publicKeys = [ tianma2 ];
 }
