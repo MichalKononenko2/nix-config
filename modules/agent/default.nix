@@ -60,17 +60,24 @@ let
   # backslashes. `jq @sh` quotes for the shell instead, and `source` has no
   # surprises.
   renderedEnvironment = "${agenixCfg.secretsDir}/${cfg.secrets.name}.env";
+  renderSecret = name:
+    let
+      src = "${agenixCfg.secretsDir}/${name}";
+      out = "${agenixCfg.secretsDir}/${name}.env";
+    in
+    ''
+      umask 077
+      ${lib.getExe' pkgs.nix "nix"} eval --file ${src} --json \
+        | ${lib.getExe' pkgs.jq "jq"} --raw-output 'to_entries[] | "\(.key)=\(.value | @sh)"' \
+        > ${out}
+      ${lib.getExe' pkgs.coreutils "chown"} ${cfg.user.name}:${cfg.user.name} ${out}
+      ${lib.getExe' pkgs.coreutils "chmod"} 0400 ${out}
+    '';
 
   renderEnvironment = pkgs.writeShellScript "render-agent-environment" ''
     set -euo pipefail
-    umask 077
-    ${lib.getExe' pkgs.nix "nix"} eval --file ${decryptedSecret} --json \
-      | ${lib.getExe' pkgs.jq "jq"} --raw-output 'to_entries[] | "\(.key)=\(.value | @sh)"' \
-      > ${renderedEnvironment}
-    # This unit runs as root, but opencode runs as the agent user and sources
-    # this file. Without the chown it would be 0600 root:root and unreadable.
-    ${lib.getExe' pkgs.coreutils "chown"} ${cfg.user.name}:${cfg.user.name} ${renderedEnvironment}
-    ${lib.getExe' pkgs.coreutils "chmod"} 0400 ${renderedEnvironment}
+    ${renderSecret cfg.secrets.name}
+    ${lib.concatMapStringsSep "\n" renderSecret cfg.secrets.extraNames}
   '';
 
   # Sourcing a file of exports requires a shell, so opencode is exec'd from one
@@ -79,6 +86,7 @@ let
     set -euo pipefail
     set -a
     . ${renderedEnvironment}
+    ${lib.concatMapStringsSep "\n" (name: ". ${agenixCfg.secretsDir}/${name}.env") cfg.secrets.extraNames}
     set +a
     exec ${lib.getExe' pkgs.opencode "opencode"} \
       serve \
@@ -212,6 +220,18 @@ in
 
           The decrypted file must be an attribute set of strings, one per
           environment variable. See secrets/README.md.
+        '';
+      };
+
+      extraNames = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        example = [ "agent-github" ];
+        description = ''
+          Additional agenix secrets to render and source as environment files.
+          Each must decrypt to a Nix attribute set of strings (same format as
+          `mkononenko.agent.secrets.name`). Use this for repo-scoped tokens
+          or API keys that should stay separate from provider credentials.
         '';
       };
     };

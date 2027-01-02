@@ -10,5 +10,9 @@ let
 in
 {
   "agent.age".publicKeys = [ tianma2 ];
+  "agent-github-resume-key.age".publicKeys = [ tianma2 ];
+  "agent-github-jobbot-key.age".publicKeys = [ tianma2 ];
+  "agent-github-token.age".publicKeys = [ tianma2 ];
   "tailscale-artax.age".publicKeys = [ artax ];
+  "agent-jev-key.age".publicKeys = [ tianma2 ];
 }
