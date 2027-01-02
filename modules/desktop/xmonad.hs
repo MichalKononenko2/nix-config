@@ -3,7 +3,7 @@ import XMonad.Config.Xfce (xfceConfig)
 import XMonad.Util.Run (safeSpawn)
 import XMonad.Util.EZConfig (additionalKeysP)
 import XMonad.Layout ((|||), Tall(..), Mirror(..), Full(..), Choose)
-import XMonad.Hooks.EwmhDekstops ( ewmhFullscreen, ewmh )
+import XMonad.Hooks.EwmhDesktops ( ewmhFullscreen, ewmh )
 
 main :: IO ()
 main = xmonad . ewmhFullscreen . ewmh $ xfceConfig {
