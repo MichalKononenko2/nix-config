@@ -51,6 +51,11 @@ read an encrypted value. Three units:
 | `opencode-config`     | installs the generated `opencode.json` into the agent's home |
 | `opencode`            | sources the environment, then `exec`s the server          |
 
+`mkononenko.agent.secrets.extraNames` renders additional age secrets the same
+way and sources them alongside `agent.env` — for example `agent-github-token`
+and `agent-jev-key` on `tianma2`, which provide the GitHub PAT and the
+TypeSafe/Jev key without an interactive `export`.
+
 The environment file is **shell-quoted, not a systemd `EnvironmentFile`.**
 systemd's parser expects values quoted in its own dialect, and a generated
 password can contain spaces, quotes and backslashes. `jq @sh` quotes for the

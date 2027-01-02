@@ -39,7 +39,9 @@
     opencode.config.model = "opencode/big-pickle";
 
     # Extra env secrets rendered/sourced alongside agent.env (Nix attrset of strings).
-    secrets.extraNames = [ "agent-github-token" ];
+    # agent-jev-key provides TYPESAFE_API_KEY / JEV_API_KEY for Jev ranking so
+    # credentials are never pasted into an interactive shell (and its history).
+    secrets.extraNames = [ "agent-github-token" "agent-jev-key" ];
   };
 
   networking.hostName = "tianma-2";
@@ -73,6 +75,12 @@
   };
   age.secrets.agent-github-token = {
     file = ../../secrets/agent-github-token.age;
+    owner = "agent";
+    group = "agent";
+    mode = "0400";
+  };
+  age.secrets.agent-jev-key = {
+    file = ../../secrets/agent-jev-key.age;
     owner = "agent";
     group = "agent";
     mode = "0400";

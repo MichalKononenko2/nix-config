@@ -96,6 +96,24 @@ with real values before relying on the agent:
 Every value must be a string. `modules/agent` flattens this attribute set into
 a sourceable environment file at runtime.
 
+### TypeSafe / Jev key
+
+`agent-jev-key.age` decrypts to a Nix attribute set exporting both
+`TYPESAFE_API_KEY` (TypeSafe SDKs and the `typesafe-ai` skill) and `JEV_API_KEY`
+(job-bot), bound to the same value via `let` so it appears only once in the
+plaintext. `configurations/tianma2/default.nix` declares it as an `age.secrets`
+entry and lists it in `mkononenko.agent.secrets.extraNames`, so `opencode-secrets`
+renders `/run/agenix/agent-jev-key.env` and the `opencode` unit sources it before
+starting. No interactive `export` is needed.
+
+Never paste an API key into an interactive shell: bash saves `export ...` to
+`~/.bash_history` in plaintext. To set or rotate the key, put the plaintext in a
+root-only temporary file, run
+`agenix -e agent-jev-key.age < /tmp/opencode/agent-jev-key.nix`, and `shred -u`
+the temporary file. If a key was ever exposed in shell history, **rotate it at
+https://console.typesafe.ai/keys** and purge the offending history lines before
+re-encrypting; re-encrypting alone does not invalidate the leaked key.
+
 ## Deploying tianma2
 
 `tianma2` enables both `mkononenko.agenix` and `mkononenko.agent`. The order
