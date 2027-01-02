@@ -3,9 +3,10 @@ import XMonad.Config.Xfce (xfceConfig)
 import XMonad.Util.Run (safeSpawn)
 import XMonad.Util.EZConfig (additionalKeysP)
 import XMonad.Layout ((|||), Tall(..), Mirror(..), Full(..), Choose)
+import XMonad.Hooks.EwmhDekstops ( ewmhFullscreen, ewmh )
 
 main :: IO ()
-main = xmonad $ xfceConfig {
+main = xmonad . ewmhFullscreen . ewmh $ xfceConfig {
   terminal = "xfce4-terminal --hide-menubar --hide-scrollbar",
   modMask = mod4Mask,
   layoutHook = myLayout,
