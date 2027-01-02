@@ -4,8 +4,12 @@ on:
   pull_request:
 
 jobs:
-  nix-flake-check:
+  nixos-build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [artax, tianma1, tianma2, wsl]
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v27
@@ -13,5 +17,5 @@ jobs:
         with:
           name: mkononenko-nix-config
           authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
-      - run: nix flake check
+      - run: nix build .#nixosConfigurations.${{ matrix.host }}.config.system.build.toplevel
 
